@@ -30,9 +30,10 @@ dentro=$(flatpak run --command=sh "$APP" -c '
     . /tmp/camada.sh
 
     # O Platform não tem binutils, então o shim é conferido pelo uso: carregar
-    # o módulo é justamente o que exige C_GetFunctionList. Depende da camada
-    # já montada, porque um proxy sem módulo nenhum também falha.
-    if /app/bin/pkcs11-tool --module /app/lib/pkcs11/pkcs11.so -L >/dev/null 2>&1; then
+    # o módulo é justamente o que exige C_GetFunctionList. Um módulo que não
+    # exporte a função falha antes de listar slots, por isso basta que o
+    # pkcs11-tool consiga chegar à listagem (mesmo sem token inserido).
+    if /app/bin/pkcs11-tool --module /app/lib/pkcs11/pkcs11.so -L 2>&1 | grep -q "Available slots"; then
         echo "shim:ok"
     else
         echo "shim:falta"
