@@ -10,7 +10,7 @@ Este projeto empacota o PJeOffice como **Flatpak**: um comando para instalar,
 nada espalhado pelo sistema, e o token A3 funcionando sem contêiner nenhum.
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/LLawli/PjeOffice-flatpak/main/packaging/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/elrcosta-lab/pjeofficepro-flatpak/main/packaging/install.sh | sh
 ```
 
 Depois disso, **PJeOffice Pro** aparece no menu de aplicativos. Abra antes de
@@ -29,13 +29,13 @@ Se não aparecer, o driver do seu token entra com um comando, do mesmo jeito:
 
 ```sh
 # token GD Burti e outros que usam SafeSign
-curl -fsSL https://raw.githubusercontent.com/LLawli/PjeOffice-flatpak/main/packaging/install.sh | sh -s -- safesign
+curl -fsSL https://raw.githubusercontent.com/elrcosta-lab/pjeofficepro-flatpak/main/packaging/install.sh | sh -s -- safesign
 
 # eToken 5100, 5110 e IDPrime, da SafeNet/Thales
-curl -fsSL https://raw.githubusercontent.com/LLawli/PjeOffice-flatpak/main/packaging/install.sh | sh -s -- safenet
+curl -fsSL https://raw.githubusercontent.com/elrcosta-lab/pjeofficepro-flatpak/main/packaging/install.sh | sh -s -- safenet
 
 # certificado em nuvem do Serpro (traz o aplicativo do Serpro junto)
-curl -fsSL https://raw.githubusercontent.com/LLawli/PjeOffice-flatpak/main/packaging/install.sh | sh -s -- serproid
+curl -fsSL https://raw.githubusercontent.com/elrcosta-lab/pjeofficepro-flatpak/main/packaging/install.sh | sh -s -- serproid
 
 # e, no caso do Serpro, abrir o aplicativo para associar o certificado
 flatpak run --command=pjeoffice-ferramentas br.jus.cnj.PJeOffice serproid
@@ -92,7 +92,7 @@ dos empacotados: [docs/distrobox.md](docs/distrobox.md).
 O instalador só automatiza o que está abaixo; se preferir ver cada passo:
 
 ```sh
-git clone https://github.com/LLawli/PjeOffice-flatpak
+git clone https://github.com/elrcosta-lab/pjeofficepro-flatpak
 cd PjeOffice-flatpak
 make deps      # runtime, SDK e a extensão openjdk11
 make install   # constrói e instala para o seu usuário

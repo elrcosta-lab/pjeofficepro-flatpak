@@ -30,8 +30,8 @@ driver_manifesto() {
     esac
 }
 
-REPO=${PJEOFFICE_REPO:-https://github.com/LLawli/PjeOffice-flatpak}
-REPO_RAW=${PJEOFFICE_REPO_RAW:-https://raw.githubusercontent.com/LLawli/PjeOffice-flatpak/main}
+REPO=${PJEOFFICE_REPO:-https://github.com/elrcosta-lab/pjeofficepro-flatpak}
+REPO_RAW=${PJEOFFICE_REPO_RAW:-https://raw.githubusercontent.com/elrcosta-lab/pjeofficepro-flatpak/main}
 RAMO=${PJEOFFICE_RAMO:-main}
 APP=br.jus.cnj.PJeOffice
 RUNTIME=26.08
@@ -77,8 +77,7 @@ exigir flatpak-builder \
 
 # O Flathub é de onde vêm o runtime, o SDK e a extensão do Java. Sem ele o
 # flatpak-builder falha lá na frente, com uma mensagem bem menos clara.
-if ! flatpak remotes --user --columns=name 2>/dev/null | grep -qx flathub &&
-   ! flatpak remotes --system --columns=name 2>/dev/null | grep -qx flathub; then
+if ! flatpak remotes --user --columns=name 2>/dev/null | grep -qx flathub; then
     log "adicionando o Flathub para o seu usuário"
     flatpak remote-add --user --if-not-exists flathub \
         https://dl.flathub.org/repo/flathub.flatpakrepo

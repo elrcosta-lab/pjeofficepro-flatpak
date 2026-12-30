@@ -10,9 +10,9 @@ sua máquina, baixando da URL do próprio fabricante, não é.
 Por isso cada driver é uma **extensão Flatpak** separada, que você constrói:
 
 ```sh
-curl -fsSL https://raw.githubusercontent.com/LLawli/PjeOffice-flatpak/main/packaging/install.sh | sh -s -- safesign   # token GD Burti e afins
-curl -fsSL https://raw.githubusercontent.com/LLawli/PjeOffice-flatpak/main/packaging/install.sh | sh -s -- safenet    # eToken 5100, 5110, IDPrime
-curl -fsSL https://raw.githubusercontent.com/LLawli/PjeOffice-flatpak/main/packaging/install.sh | sh -s -- serproid   # certificado em nuvem do Serpro
+curl -fsSL https://raw.githubusercontent.com/elrcosta-lab/pjeofficepro-flatpak/main/packaging/install.sh | sh -s -- safesign   # token GD Burti e afins
+curl -fsSL https://raw.githubusercontent.com/elrcosta-lab/pjeofficepro-flatpak/main/packaging/install.sh | sh -s -- safenet    # eToken 5100, 5110, IDPrime
+curl -fsSL https://raw.githubusercontent.com/elrcosta-lab/pjeofficepro-flatpak/main/packaging/install.sh | sh -s -- serproid   # certificado em nuvem do Serpro
 ```
 
 O mesmo instalador do assinador, com o nome do driver. Ele garante o assinador
