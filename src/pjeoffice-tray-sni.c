@@ -31,7 +31,7 @@ static DBusHandlerResult message_handler(DBusConnection *c, DBusMessage *msg, vo
         DBusMessageIter r, v;
         dbus_message_iter_init_append(reply, &r);
         if (prop && strcmp(prop, "IconName") == 0) {
-            const char *icon = "application-x-executable";
+            const char *icon = "br.jus.cnj.PJeOffice";
             dbus_message_iter_open_container(&r, DBUS_TYPE_VARIANT, "s", &v);
             dbus_message_iter_append_basic(&v, DBUS_TYPE_STRING, &icon);
             dbus_message_iter_close_container(&r, &v);
@@ -82,7 +82,7 @@ static DBusHandlerResult message_handler(DBusConnection *c, DBusMessage *msg, vo
             {"Id", "pjeoffice"},
             {"Title", "PJeOffice Pro"},
             {"Status", "Active"},
-            {"IconName", "application-x-executable"},
+            {"IconName", "br.jus.cnj.PJeOffice"},
             {"IconAccessibleDesc", "PJeOffice Pro"},
             {"OverlayIconName", ""},
             {"AttentionIconName", ""},
