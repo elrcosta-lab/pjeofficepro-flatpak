@@ -38,6 +38,7 @@ finish-args:
   - --socket=wayland
   # Bandeja do sistema (StatusNotifierItem, quando o desktop oferece).
   - --talk-name=org.kde.StatusNotifierWatcher
+  - --own-name=org.kde.StatusNotifierItem.*
   # Leitoras de smartcard e tokens A3 que passam pelo pcscd do host.
   - --socket=pcsc
   # Tokens USB que falam direto com o dispositivo, sem PC/SC.
