@@ -35,17 +35,29 @@ static void hide_matching(Display *dpy, Window root) {
             XClassHint hint;
             int has_class = XGetClassHint(dpy, children[i], &hint);
             int match = 0;
-            if (name && (contains_ci(name, "pje") || contains_ci(name, "splash"))) match = 1;
+            if (name && (strcmp(name, "Java") == 0 ||
+                        contains_ci(name, "pje") ||
+                        contains_ci(name, "splash"))) {
+                if (attr.width >= 80 && attr.height >= 80) match = 1;
+            }
             if (has_class) {
-                if (hint.res_name && contains_ci(hint.res_name, "pje")) match = 1;
-                if (hint.res_class && contains_ci(hint.res_class, "pje")) match = 1;
+                if ((hint.res_name && contains_ci(hint.res_name, "pje")) ||
+                    (hint.res_class && contains_ci(hint.res_class, "pje"))) {
+                    if (attr.width >= 80 && attr.height >= 80) match = 1;
+                }
                 if (hint.res_name) XFree(hint.res_name);
                 if (hint.res_class) XFree(hint.res_class);
             }
+            fprintf(stderr, "window name='%s' class='%s/%s' match=%d\n",
+                    name ? name : "(null)",
+                    has_class && hint.res_name ? hint.res_name : "-",
+                    has_class && hint.res_class ? hint.res_class : "-",
+                    match);
             if (name) XFree(name);
             if (match) {
                 XUnmapWindow(dpy, children[i]);
                 XFlush(dpy);
+                fprintf(stderr, "  -> unmapped\n");
             }
         }
         /* recurse */
