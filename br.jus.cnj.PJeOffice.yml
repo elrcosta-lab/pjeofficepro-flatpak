@@ -65,6 +65,16 @@ modules:
   # Agent Java que libera o modo bandeja nativo do PJeOffice no Linux.
   # O bytecode original de supportsSystray() retorna false no Unix; o agent
   # reescreve o método para consultar apenas SystemTray.isSupported().
+  - name: pjeoffice-hide-splash
+    buildsystem: simple
+    build-commands:
+      - mkdir -p /app/bin
+      - gcc -O2 -Wall -Wextra -o /app/bin/pjeoffice-hide-splash pjeoffice-hide-splash.c -lX11
+    sources:
+      - type: file
+        path: src/pjeoffice-hide-splash.c
+        dest-filename: pjeoffice-hide-splash.c
+
   - name: pjeoffice-tray
     buildsystem: simple
     build-commands:

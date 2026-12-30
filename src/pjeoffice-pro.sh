@@ -102,6 +102,11 @@ if [ -x /app/bin/pjeoffice-tray ]; then
     nohup /app/bin/pjeoffice-tray >/dev/null 2>&1 &
 fi
 
+# Remove o splash de inicializacao caso ele apareca (KWin/Wayland).
+if [ -x /app/bin/pjeoffice-hide-splash ]; then
+    nohup /app/bin/pjeoffice-hide-splash >/dev/null 2>&1 &
+fi
+
 exec /app/jre/bin/java \
     -javaagent:/app/share/pjeoffice-pro/systray-agent.jar \
     -XX:+UseG1GC \
