@@ -274,6 +274,7 @@ int main(void) {
         fprintf(stderr, "register menu failed\n");
         return 1;
     }
+    fprintf(stderr, "unique=%s\n", dbus_bus_get_unique_name(conn));
     /* Register SNI */
     DBusMessage *msg = dbus_message_new_method_call("org.kde.StatusNotifierWatcher", "/StatusNotifierWatcher", "org.kde.StatusNotifierWatcher", "RegisterStatusNotifierItem");
     if (msg) {
