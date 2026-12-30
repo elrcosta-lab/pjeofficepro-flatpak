@@ -1,0 +1,67 @@
+# Extensão opcional: SerproID (certificado em nuvem do Serpro).
+#
+# O SerproID não é um driver de token: é um aplicativo mais uma biblioteca. Os
+# certificados ficam na nuvem do Serpro, o aplicativo autentica e grava cada um
+# como um .cer em ~/.config/serproid/certificados, e a biblioteca PKCS#11 lê
+# esse diretório e fala direto com a nuvem na hora de usar a chave privada.
+#
+# A interface entre as duas metades é esse diretório de arquivos — não um
+# socket, não um serviço — e é por isso que dá para trazer as duas para dentro
+# do Flatpak. Esta extensão traz o aplicativo inteiro, com o JRE Zulu 8 e o
+# JavaFX que ele embarca, e não depende de nada instalado no host.
+#
+#   make driver-serproid   # instala
+#   make serproid          # abre o aplicativo, para associar o certificado
+#
+# Custa cerca de 280 MB, quase tudo o JRE embarcado: o aplicativo usa a API do
+# JavaFX 8, que o openjdk11 do SDK não tem.
+id: br.jus.cnj.PJeOffice.Driver.SerproID
+branch: master
+runtime: br.jus.cnj.PJeOffice
+runtime-version: master
+sdk: org.freedesktop.Sdk//24.08
+build-extension: true
+appstream-compose: false
+separate-locales: false
+
+build-options:
+  prefix: /app/lib/pkcs11/drivers/SerproID
+  prepend-ld-library-path: /app/lib/pkcs11/drivers/SerproID/lib
+
+modules:
+  - name: serproid
+    buildsystem: simple
+    build-commands:
+      - ar x serproid.deb
+      - mkdir -p deb && tar -xf data.tar.* -C deb
+      - install -Dm755 deb/usr/lib/libserproidp11.so
+        "${FLATPAK_DEST}/pkcs11/libserproidp11.so"
+      - install -Dm755 serproid-preparar.sh "${FLATPAK_DEST}/preparar.sh"
+      # O aplicativo, com o JRE e os certificados de AC que ele instala. O
+      # lançador entra em app/ antes de subir a JVM porque o aplicativo resolve
+      # tools/ e lib/ relativos ao diretório de trabalho.
+      - cp -a deb/usr/share/serproid-desktop "${FLATPAK_DEST}/app"
+      - install -Dm755 serproid-lancador.sh "${FLATPAK_DEST}/bin/serproid"
+      # O aplicativo é metade da solução; sem ele não há certificado nenhum
+      # para a biblioteca ler, e a falta só apareceria na hora de assinar.
+      - test -x "${FLATPAK_DEST}/app/jre/bin/java"
+      - test -s "${FLATPAK_DEST}/app/lib/NeoID.jar"
+      - |
+        set -eu
+        faltando=$(LD_LIBRARY_PATH="${FLATPAK_DEST}/lib:/app/lib" \
+            ldd "${FLATPAK_DEST}/pkcs11/libserproidp11.so" \
+            | grep 'not found' || true)
+        if [ -n "$faltando" ]; then
+            echo "dependencias nao resolvidas em libserproidp11.so:" >&2
+            echo "$faltando" >&2
+            exit 1
+        fi
+    sources:
+      - type: file
+        url: https://storagegw.estaleiro.serpro.gov.br/instalador-desktop/SerproID-2.1.6-amd64.deb
+        sha256: 0ffa9ffe5bc343cc758a12f28bd7f08aec4b6e843d1c043baf0b81572461e588
+        dest-filename: serproid.deb
+      - type: file
+        path: serproid-preparar.sh
+      - type: file
+        path: serproid-lancador.sh

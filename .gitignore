@@ -1,0 +1,13 @@
+# Artefatos do flatpak-builder
+/.flatpak-builder/
+/build-dir/
+/repo/
+/*.flatpak
+/*.flatpak-repo
+
+# Downloads e caches locais
+/downloads/
+
+# Relatórios de crash da JVM: o flatpak run herda o cwd, e um driver que
+# derrube a JVM escreve o hs_err_pid aqui dentro.
+hs_err_pid*.log

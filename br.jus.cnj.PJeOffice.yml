@@ -1,0 +1,170 @@
+# Manifesto Flatpak do PJeOffice Pro (assinador do PJe/CNJ).
+#
+# O PJeOffice é distribuído pelo CNJ como um aplicativo Java que sobe um
+# servidor HTTP em 127.0.0.1:8800 (e HTTPS em 127.0.0.1:8801). Os sistemas do
+# Judiciário falam com esse servidor pelo navegador. Como o sandbox do Flatpak
+# compartilha a pilha de rede do host quando recebe --share=network, o servidor
+# fica visível para qualquer navegador do host, dentro ou fora de sandbox.
+id: br.jus.cnj.PJeOffice
+runtime: org.freedesktop.Platform
+runtime-version: '24.08'
+sdk: org.freedesktop.Sdk
+sdk-extensions:
+  - org.freedesktop.Sdk.Extension.openjdk11
+command: pjeoffice-pro
+
+# Drivers de token proprietários entram como extensões opcionais, não como
+# módulos deste manifesto. As licenças de SafeSign, SafeNet e afins permitem ao
+# licenciado usar e guardar uma cópia de backup, não redistribuir: um pacote
+# pronto com o driver dentro seria redistribuição, um manifesto de extensão que
+# a pessoa constrói na própria máquina, a partir da URL do fabricante, não é.
+#
+# Cada extensão instala em lib/pkcs11/drivers/<Nome>/, com os módulos PKCS#11
+# em pkcs11/ e as bibliotecas de apoio em lib/. Ver drivers/README.md.
+add-extensions:
+  br.jus.cnj.PJeOffice.Driver:
+    directory: lib/pkcs11/drivers
+    subdirectories: true
+    no-autodownload: true
+    autodelete: true
+    version: master
+
+finish-args:
+  # O servidor local do assinador e as chamadas ao PJe.
+  - --share=network
+  # Java/AWT só fala X11; sob Wayland roda via XWayland.
+  - --share=ipc
+  - --socket=x11
+  # Bandeja do sistema (StatusNotifierItem, quando o desktop oferece).
+  - --talk-name=org.kde.StatusNotifierWatcher
+  # Leitoras de smartcard e tokens A3 que passam pelo pcscd do host.
+  - --socket=pcsc
+  # Tokens USB que falam direto com o dispositivo, sem PC/SC.
+  - --device=all
+  # Escolher documentos a assinar e certificados A1 (.pfx/.p12) no home.
+  #
+  # Com acesso ao home, o $HOME do sandbox é o home real, e o assinador grava a
+  # configuração e o log em ~/.pjeoffice-pro como faria instalado nativamente.
+  # Um --persist aqui seria ignorado, e a configuração compartilhada é o
+  # comportamento desejável: quem já usava o PJeOffice na máquina não recomeça.
+  - --filesystem=home
+
+cleanup:
+  - /include
+  - /lib/pkgconfig
+  - /share/man
+  - /share/doc
+  - '*.la'
+  - '*.a'
+
+modules:
+  # Java 11 — versão exigida pelo PJeOffice Pro 2.5.16u.
+  - name: openjdk
+    buildsystem: simple
+    build-commands:
+      - /usr/lib/sdk/openjdk11/install.sh
+
+  # Cliente PC/SC. O daemon é o do host, alcançado pelo socket que --socket=pcsc
+  # monta em /run/pcscd; aqui só precisamos da biblioteca que fala com ele, que
+  # é o que todo driver de token carrega como libpcsclite.so.1.
+  - name: pcsc-lite
+    buildsystem: meson
+    config-opts:
+      - -Dlibsystemd=false
+      - -Dlibudev=false
+      - -Dlibusb=false
+      - -Dpolkit=false
+      - -Dserial=false
+      - -Dusb=false
+      - -Dipcdir=/run/pcscd
+    cleanup:
+      - /bin/pcsc-spy
+      - /sbin
+      - /share/pcsc
+    sources:
+      - type: archive
+        url: https://pcsclite.apdu.fr/files/pcsc-lite-2.5.1.tar.xz
+        sha256: bfcfe38a20afc49849c6bf55325e38f449fc4b26d3923fdc32b969ae41a8741b
+
+  # OpenSC cobre boa parte dos cartões e tokens ICP-Brasil sem driver
+  # proprietário, e é software livre, então pode vir embutido no pacote.
+  - name: opensc
+    buildsystem: autotools
+    config-opts:
+      - --disable-static
+      - --disable-doc
+      - --disable-man
+      - --enable-pcsc
+    # O autotools do OpenSC descobre o diretório de módulos p11-kit pelo
+    # pkg-config e chega em /usr/share, que pertence ao runtime.
+    make-install-args:
+      - p11kitdir=/app/share/p11-kit/modules
+    sources:
+      - type: archive
+        url: https://github.com/OpenSC/OpenSC/releases/download/0.27.1/opensc-0.27.1.tar.gz
+        sha256: 976f4a23eaf3397a1a2c3a7aac80bf971a8c3d829c9a79f06145bfaeeae5eca7
+
+  # A biblioteca única que o PJeOffice carrega. Ver src/pkcs11-shim.c: o
+  # assinador aceita um diretório em PKCS11_DRIVER e carrega dali um
+  # "pkcs11.so"; este repassa ao p11-kit-proxy do runtime, que por sua vez
+  # responde por todos os módulos configurados em /etc/pkcs11/modules.
+  - name: pkcs11-shim
+    buildsystem: simple
+    build-commands:
+      - install -d /app/lib/pkcs11
+      # Ponto de montagem das extensões de driver: o diretório precisa
+      # existir no app, ou o Flatpak não tem onde montar a extensão.
+      - install -d /app/lib/pkcs11/drivers
+      - gcc -shared -fPIC -O2 -Wall -Wextra -Werror -o /app/lib/pkcs11/pkcs11.so
+        pkcs11-shim.c -ldl
+      # Um shim que não exporte o ponto de entrada do PKCS#11 é indistinguível
+      # de um driver ausente na hora de assinar, e só apareceria lá.
+      - nm -D --defined-only /app/lib/pkcs11/pkcs11.so | grep -q ' T C_GetFunctionList$'
+    sources:
+      - type: file
+        path: src/pkcs11-shim.c
+
+  - name: pjeoffice
+    buildsystem: simple
+    build-commands:
+      # O .deb é um reempacotamento dos binários oficiais do CNJ; ver README.
+      - ar x pje-office.deb
+      - mkdir -p deb && tar -xf data.tar.* -C deb
+      - install -Dm644 deb/usr/share/pjeoffice-pro/pjeoffice-pro.jar
+        /app/share/pjeoffice-pro/pjeoffice-pro.jar
+      - install -Dm644 deb/usr/share/pjeoffice-pro/cutplayer4jfx.jar
+        /app/share/pjeoffice-pro/cutplayer4jfx.jar
+      - install -Dm755 deb/usr/share/pjeoffice-pro/ffmpeg.exe
+        /app/share/pjeoffice-pro/ffmpeg.exe
+      # O auto-update do CNJ escreveria dentro de /app, que é somente leitura no
+      # Flatpak. Quem atualiza este pacote é o próprio Flatpak.
+      - sed -e 's|^update.url=.*|update.url=disabled|'
+        deb/usr/share/pjeoffice-pro/pjeoffice-update.properties
+        > pjeoffice-update.properties
+      - install -Dm644 pjeoffice-update.properties
+        /app/share/pjeoffice-pro/pjeoffice-update.properties
+      - install -Dm755 pjeoffice-pro.sh /app/bin/pjeoffice-pro
+      - install -Dm755 pjeoffice-ferramentas.sh /app/bin/pjeoffice-ferramentas
+      - install -Dm644 opensc.module
+        /app/share/pjeoffice-pro/pkcs11-modules/opensc.module
+      - install -Dm644 deb/usr/share/icons/hicolor/512x512/apps/pjeoffice.png
+        /app/share/icons/hicolor/512x512/apps/br.jus.cnj.PJeOffice.png
+      - install -Dm644 br.jus.cnj.PJeOffice.desktop
+        /app/share/applications/br.jus.cnj.PJeOffice.desktop
+      - install -Dm644 br.jus.cnj.PJeOffice.metainfo.xml
+        /app/share/metainfo/br.jus.cnj.PJeOffice.metainfo.xml
+    sources:
+      - type: file
+        url: https://github.com/pedrohqb/pje-office-debian/releases/download/2.5.16u-3/pje-office_2.5.16u-3_amd64.deb
+        sha256: d91510730355ebb82cfc7a810a37840392fb25947422ce29ddf6f63a56775cc7
+        dest-filename: pje-office.deb
+      - type: file
+        path: src/pjeoffice-pro.sh
+      - type: file
+        path: src/pjeoffice-ferramentas.sh
+      - type: file
+        path: src/pkcs11-modules/opensc.module
+      - type: file
+        path: br.jus.cnj.PJeOffice.desktop
+      - type: file
+        path: br.jus.cnj.PJeOffice.metainfo.xml

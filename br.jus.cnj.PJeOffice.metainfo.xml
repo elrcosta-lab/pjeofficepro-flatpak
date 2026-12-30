@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>br.jus.cnj.PJeOffice</id>
+  <name>PJeOffice Pro</name>
+  <summary>Assinador digital do Processo Judicial Eletrônico</summary>
+
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>LicenseRef-proprietary</project_license>
+  <developer id="br.jus.cnj">
+    <name>Conselho Nacional de Justiça</name>
+  </developer>
+
+  <description>
+    <p>
+      O PJeOffice Pro é o assinador digital distribuído pelo Conselho Nacional
+      de Justiça para assinar eletronicamente documentos do PJe (Processo
+      Judicial Eletrônico) e de outros sistemas do Judiciário brasileiro.
+    </p>
+    <p>
+      Ele funciona como um serviço local: ao ser aberto, escuta em
+      127.0.0.1:8800 e 127.0.0.1:8801, e os sistemas web acessados pelo
+      navegador conversam com esse endereço na hora de assinar. Aceita
+      certificados A1 (arquivo .pfx ou .p12) e A3 (token ou smartcard).
+    </p>
+    <p>
+      Este pacote não é publicado pelo CNJ. É um empacotamento Flatpak
+      independente dos binários oficiais.
+    </p>
+  </description>
+
+  <launchable type="desktop-id">br.jus.cnj.PJeOffice.desktop</launchable>
+  <categories>
+    <category>Office</category>
+  </categories>
+
+  <url type="homepage">https://www.pje.jus.br/wiki/index.php/PJeOffice</url>
+  <url type="help">https://pjeoffice.trf3.jus.br/pjeoffice-pro/docs/index.html</url>
+
+  <supports>
+    <control>pointing</control>
+    <control>keyboard</control>
+  </supports>
+
+  <releases>
+    <release version="2.5.16u" date="2024-07-19"/>
+  </releases>
+
+  <content_rating type="oars-1.1"/>
+</component>

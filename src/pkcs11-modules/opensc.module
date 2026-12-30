@@ -1,0 +1,3 @@
+# OpenSC — driver livre que cobre boa parte dos cartões e tokens ICP-Brasil.
+module: /app/lib/pkcs11/opensc-pkcs11.so
+critical: no

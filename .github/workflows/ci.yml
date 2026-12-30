@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # Barato e rápido: pega erro de sintaxe antes de gastar dez minutos num build
+  # de Flatpak que ia falhar de qualquer jeito.
+  estatico:
+    name: Shell e manifestos
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: shellcheck
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq shellcheck
+          # Registrado no log porque o shellcheck do runner já foi mais novo
+          # que o da máquina de quem escreveu, e reprovou o que passou local.
+          shellcheck --version
+          # bin/release não tem extensão; nomear os caminhos evita depender de
+          # um find que um dia deixaria um script novo passar sem checagem.
+          shellcheck \
+            src/*.sh \
+            drivers/*.sh \
+            tests/*.sh \
+            packaging/*.sh \
+            bin/release
+
+      # O mesmo script que 'make lint' roda, para o CI e a máquina de quem
+      # contribui reprovarem pelas mesmas regras.
+      - name: Manifestos e sha256 das fontes
+        run: |
+          sudo apt-get install -y -qq python3-yaml
+          python3 tests/conferir-manifestos.py
+
+      - name: Metainfo é válido
+        run: |
+          sudo apt-get install -y -qq appstream
+          appstreamcli validate --no-net br.jus.cnj.PJeOffice.metainfo.xml
+
+  construir:
+    name: Construir o Flatpak
+    runs-on: ubuntu-latest
+    needs: estatico
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:freedesktop-24.08
+      options: --privileged
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          bundle: pjeoffice.flatpak
+          manifest-path: br.jus.cnj.PJeOffice.yml
+          cache-key: flatpak-builder-${{ github.sha }}
+          # O bundle é o artefato de verificação do CI e não é publicado: o
+          # binário do assinador é do CNJ e não tem licença de redistribuição.
+          # Ver docs/arquitetura.md.
+          upload-artifact: false
