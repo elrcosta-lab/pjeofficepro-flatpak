@@ -10,6 +10,29 @@
 # configurados em /etc/pkcs11 — assim um caminho só serve N drivers.
 set -euo pipefail
 
+# Remove entrada legada de autostart que causava segunda instância fora do portal.
+rm -f "$HOME/.config/autostart/pjeoffice-pro.desktop" 2>/dev/null || true
+
+# Instância única: se o assinador já está ativo, não sobe outro nem derruba o
+# anterior. A bandeja existente continua disponível.
+if (exec 3<>/dev/tcp/127.0.0.1/8800) 2>/dev/null; then
+    exec 3>&- 3<&-
+    echo "PJeOffice Pro já está em execução."
+    exit 0
+fi
+
+# Registra o autostart via portal de background. A chamada é idempotente: se o
+# usuário já concedeu, apenas garante o arquivo em ~/.config/autostart; se não,
+# o portal grava a permissão e cria a entrada. Falhar aqui não pode impedir o
+# assinador de subir.
+if command -v gdbus >/dev/null 2>&1; then
+    gdbus call --session --dest org.freedesktop.portal.Desktop \
+        --object-path /org/freedesktop/portal/desktop \
+        --method org.freedesktop.portal.Background.RequestBackground "" \
+        "{'autostart': <true>, 'reason': <'Iniciar o PJeOffice Pro junto com o sistema'>}" \
+        >/dev/null 2>&1 || true
+fi
+
 PJE_HOME=/app/share/pjeoffice-pro
 MODULOS_SANDBOX=/etc/pkcs11/modules
 MODULOS_APP=$PJE_HOME/pkcs11-modules
@@ -73,7 +96,14 @@ export PKCS11_DRIVER=/app/lib/pkcs11
 # compositores reparentam a janela e o Swing desenha decoração no lugar errado.
 export _JAVA_AWT_WM_NONREPARENTING=1
 
+# Auxiliar SNI independente da JVM: fornece o ícone na bandeja sem depender
+# do XEmbed legado. Monitora o processo pai (a JVM) e encerra com ele.
+if [ -x /app/bin/pjeoffice-tray ]; then
+    nohup /app/bin/pjeoffice-tray >/dev/null 2>&1 &
+fi
+
 exec /app/jre/bin/java \
+    -javaagent:/app/share/pjeoffice-pro/systray-agent.jar \
     -XX:+UseG1GC \
     -XX:MinHeapFreeRatio=3 \
     -XX:MaxHeapFreeRatio=3 \

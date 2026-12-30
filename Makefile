@@ -3,7 +3,7 @@ APP        := br.jus.cnj.PJeOffice
 MANIFESTO  := $(APP).yml
 BUILD      := build-dir
 REPO       := repo
-RUNTIME    := 24.08
+RUNTIME    := 26.08
 
 .PHONY: ajuda deps build install desinstalar limpar verificar lint release \
         driver-safesign driver-safenet driver-serproid drivers-desinstalar serproid

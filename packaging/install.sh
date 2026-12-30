@@ -34,7 +34,7 @@ REPO=${PJEOFFICE_REPO:-https://github.com/LLawli/PjeOffice-flatpak}
 REPO_RAW=${PJEOFFICE_REPO_RAW:-https://raw.githubusercontent.com/LLawli/PjeOffice-flatpak/main}
 RAMO=${PJEOFFICE_RAMO:-main}
 APP=br.jus.cnj.PJeOffice
-RUNTIME=24.08
+RUNTIME=26.08
 
 vermelho='' verde='' amarelo='' normal=''
 if [ -t 1 ]; then

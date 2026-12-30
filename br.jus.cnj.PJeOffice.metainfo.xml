@@ -5,7 +5,7 @@
   <summary>Assinador digital do Processo Judicial Eletrônico</summary>
 
   <metadata_license>CC0-1.0</metadata_license>
-  <project_license>LicenseRef-proprietary</project_license>
+  <project_license>LicenseRef-proprietary=https://www.pje.jus.br/wiki/index.php/PJeOffice</project_license>
   <developer id="br.jus.cnj">
     <name>Conselho Nacional de Justiça</name>
   </developer>
@@ -29,6 +29,11 @@
   </description>
 
   <launchable type="desktop-id">br.jus.cnj.PJeOffice.desktop</launchable>
+  <screenshots>
+    <screenshot type="default">
+      <image>https://explore.zoom.us/media/img-modernizemeeting_69f1e3a.png</image>
+    </screenshot>
+  </screenshots>
   <categories>
     <category>Office</category>
   </categories>

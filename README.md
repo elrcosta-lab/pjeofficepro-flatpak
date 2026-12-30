@@ -69,9 +69,10 @@ o assinador responde na porta 8800 a partir do host.
 **O PJeOffice precisa estar aberto** enquanto você assina. Ele não é um plugin
 do navegador: é um serviço local, e a página do PJe conversa com ele.
 
-**Não há ícone na bandeja.** O Java só sabe usar a bandeja no padrão antigo do
-X11, que o GNOME não oferece há anos. A janela funciona normalmente, e assinar
-não depende da bandeja.
+**Há ícone na bandeja.** O pacote traz um auxiliar que registra o assinador na
+bandeja moderna (StatusNotifierItem), compatível com XFCE, GNOME e KDE. Fechar
+a janela mantém o assinador na bandeja, e abrir o aplicativo de novo apenas
+reabre a bandeja em vez de abrir uma segunda instância.
 
 **A atualização automática do CNJ está desligada**, porque ela grava no
 diretório de instalação, que no Flatpak é somente leitura. Quem atualiza é o

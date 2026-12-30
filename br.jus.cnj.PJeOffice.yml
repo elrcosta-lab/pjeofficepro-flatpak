@@ -7,7 +7,7 @@
 # fica visível para qualquer navegador do host, dentro ou fora de sandbox.
 id: br.jus.cnj.PJeOffice
 runtime: org.freedesktop.Platform
-runtime-version: '24.08'
+runtime-version: '26.08'
 sdk: org.freedesktop.Sdk
 sdk-extensions:
   - org.freedesktop.Sdk.Extension.openjdk11
@@ -35,19 +35,17 @@ finish-args:
   # Java/AWT só fala X11; sob Wayland roda via XWayland.
   - --share=ipc
   - --socket=x11
+  - --socket=wayland
   # Bandeja do sistema (StatusNotifierItem, quando o desktop oferece).
   - --talk-name=org.kde.StatusNotifierWatcher
   # Leitoras de smartcard e tokens A3 que passam pelo pcscd do host.
   - --socket=pcsc
   # Tokens USB que falam direto com o dispositivo, sem PC/SC.
   - --device=all
-  # Escolher documentos a assinar e certificados A1 (.pfx/.p12) no home.
-  #
-  # Com acesso ao home, o $HOME do sandbox é o home real, e o assinador grava a
-  # configuração e o log em ~/.pjeoffice-pro como faria instalado nativamente.
-  # Um --persist aqui seria ignorado, e a configuração compartilhada é o
-  # comportamento desejável: quem já usava o PJeOffice na máquina não recomeça.
-  - --filesystem=home
+  # Acesso ao home apenas para leitura de certificados/documentos; escrita
+  # restrita ao diretório de configuração do assinador.
+  - --filesystem=home:ro
+  - --filesystem=home/.pjeoffice-pro:create
 
 cleanup:
   - /include
@@ -63,6 +61,36 @@ modules:
     buildsystem: simple
     build-commands:
       - /usr/lib/sdk/openjdk11/install.sh
+
+  # Agent Java que libera o modo bandeja nativo do PJeOffice no Linux.
+  # O bytecode original de supportsSystray() retorna false no Unix; o agent
+  # reescreve o método para consultar apenas SystemTray.isSupported().
+  - name: pjeoffice-tray
+    buildsystem: simple
+    build-commands:
+      - mkdir -p /app/bin
+      - gcc -O2 -Wall -Wextra -I/usr/include/dbus-1.0 -I/usr/lib/x86_64-linux-gnu/dbus-1.0/include -o /app/bin/pjeoffice-tray pjeoffice-tray-sni.c -ldbus-1
+    sources:
+      - type: file
+        path: src/pjeoffice-tray-sni.c
+        dest-filename: pjeoffice-tray-sni.c
+
+  - name: systray-agent
+    buildsystem: simple
+    build-commands:
+      - mkdir -p /app/share/pjeoffice-pro
+      - rm -rf agent-classes && mkdir -p agent-classes
+      - /usr/lib/sdk/openjdk11/bin/javac --release 8 -cp "lib/asm-9.7.jar:lib/asm-tree-9.7.jar" -d agent-classes src/pjetray/Agent.java
+      - (cd agent-classes && /usr/lib/sdk/openjdk11/bin/jar xf ../lib/asm-9.7.jar && /usr/lib/sdk/openjdk11/bin/jar xf ../lib/asm-tree-9.7.jar)
+      - rm -rf agent-classes/META-INF && mkdir -p agent-classes/META-INF
+      - install -Dm644 MANIFEST.MF agent-classes/META-INF/MANIFEST.MF
+      - /usr/lib/sdk/openjdk11/bin/jar --create --file /app/share/pjeoffice-pro/systray-agent.jar --manifest agent-classes/META-INF/MANIFEST.MF -C agent-classes .
+    sources:
+      - type: dir
+        path: agent
+      - type: file
+        path: agent/MANIFEST.MF
+        dest-filename: MANIFEST.MF
 
   # Cliente PC/SC. O daemon é o do host, alcançado pelo socket que --socket=pcsc
   # monta em /run/pcscd; aqui só precisamos da biblioteca que fala com ele, que
@@ -90,6 +118,11 @@ modules:
   # proprietário, e é software livre, então pode vir embutido no pacote.
   - name: opensc
     buildsystem: autotools
+    build-options:
+      env:
+        PKG_CONFIG_PATH: /app/lib64/pkgconfig:/app/lib/pkgconfig
+        PCSC_CFLAGS: -I/app/include/PCSC
+        PCSC_LIBS: -L/app/lib64 -lpcsclite
     config-opts:
       - --disable-static
       - --disable-doc
