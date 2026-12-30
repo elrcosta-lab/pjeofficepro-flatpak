@@ -15,7 +15,7 @@
 ## Estado
 - Papel atual: VALIDATOR
 - Status: CONCLUIDO
-- Último checkpoint git: pendente commit final
+- Último checkpoint git: 8a12955
 - App instalado e testado:
   - porta 8800 responde 200
   - autostart criado via portal (`Exec=flatpak run br.jus.cnj.PJeOffice`)
