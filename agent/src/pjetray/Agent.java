@@ -28,8 +28,16 @@ public class Agent {
                         mn.instructions.clear();
                         mn.tryCatchBlocks.clear();
                         if (mn.localVariables != null) mn.localVariables.clear();
-                        mn.visitMethodInsn(Opcodes.INVOKESTATIC, "java/awt/SystemTray", "isSupported", "()Z", false);
+                        mn.visitInsn(Opcodes.ICONST_0);
                         mn.visitInsn(Opcodes.IRETURN);
+                        patched = true;
+                    }
+                    if ("show".equals(mn.name) && "(J)Lbr/jus/cnj/pje/office/IPjeFrontEnd;".equals(mn.desc)) {
+                        mn.instructions.clear();
+                        mn.tryCatchBlocks.clear();
+                        if (mn.localVariables != null) mn.localVariables.clear();
+                        mn.visitVarInsn(Opcodes.ALOAD, 0);
+                        mn.visitInsn(Opcodes.ARETURN);
                         patched = true;
                     }
                 }
